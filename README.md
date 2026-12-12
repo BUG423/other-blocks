@@ -7,6 +7,8 @@
 [![Paper Sourced](https://img.shields.io/badge/Paper--Sourced-39-blueviolet?style=flat-square)](#-核心模块体系8-大分类矩阵)
 [![Original](https://img.shields.io/badge/Original-77-orange?style=flat-square)](#-核心模块体系8-大分类矩阵)
 
+[English](README_EN.md)
+
 > **other-blocks** 是一个系统整理、实现和验证神经网络功能模块的开源仓库，覆盖计算机视觉（2D）与时序数据（1D BCL 序列）感知任务的即插即用 PyTorch 神经网络模块动物园。
 
 ---
@@ -71,7 +73,7 @@ flowchart LR
 | 🧪 **双来源模块** | 包含 77 个原创前沿实验模块以及 39 个源自 IEEE TPAMI、CVPR、ECCV、ICCV、NeurIPS 的顶会论文等价提取模块。 |
 | 🌊 **时序生态扩展** | 内置 BCL（Batch-Channel-Length）时序格式适配器，将成熟的 1D/2D 模块无缝迁移至惯性导航与时序分析任务。 |
 | 📝 **完备结构化文档** | 每个模块均提供包含“设计简介 / 结构说明 / 论文写法 / 适用任务”的标准四段式技术文档。 |
-| ⚡ **轻量零冗余依赖** | 仅依赖标准 `torch`、`typing` 与 `math`，无需第三方繁重依赖库，保障极致兼容性。 |
+| ⚡ **模块依赖** | 基础示例使用 PyTorch。DSM、OEM 和导入它们的 ResNet 示例还需要 `einops`。 |
 
 ---
 
@@ -92,6 +94,12 @@ flowchart LR
 
 ## 🚀 快速上手与集成使用
 
+在 Python 3.9 或更新版本的虚拟环境中安装依赖。以下示例均从仓库根目录运行。
+
+```bash
+python -m pip install "torch>=2.0" einops
+```
+
 ### 1. 独立模块实例化与前向推理
 
 ```python
@@ -110,25 +118,28 @@ assert out.shape == x.shape
 ### 2. 1D BCL 时序任务适配
 
 ```python
+import torch
 from adapters.bcl import BCLAdapter
 from blocks.DFA.dfa import DFA
 
-# 将 2D 卷积模块包装为适配时序 [B, C, L] 输入的适配器
-bcl_block = BCLAdapter(DFA(channels=6), dim=1)
+# 将六通道时序数据转换为 16 通道的二维特征，再交给 DFA。
+bcl_block = torch.nn.Sequential(
+    BCLAdapter(in_channels=6, out_channels=16),
+    DFA(channels=16),
+)
 
 imu_seq = torch.randn(4, 6, 200) # [Batch, IMU_Channels, TimeLength]
 features = bcl_block(imu_seq)
+assert features.shape == (4, 16, 200, 1)
 ```
 
 ---
 
-## 🔌 统一接口规范契约
+## 🔌 接口与验证
 
-所有模块严格遵循以下工业级工程约定：
-
-1. **构造函数契约**：`__init__(self, channels: int, **kwargs)`，首个位置参数必须是通道数，且具备安全合理的默认参数。
-2. **张量形状约定**：`forward(self, x: torch.Tensor) -> torch.Tensor`，输入与输出形状严格保证一致（`x.shape == out.shape`）。
-3. **设备与精度无关**：支持 `CPU`、`CUDA`、`MPS` 与 `FP16 / BF16 / FP32` 混合精度推理。
+- 常规二维模块（如 [SRM](blocks/SRM/srm.py)）接收 `[B, C, H, W]` 并保持形状。上面的断言可用于检查输入和输出。
+- [BCLAdapter](adapters/bcl/bcl_adapter.py) 把 `[B, C, T]` 转换为 `[B, out_channels, T, 1]`，后续二维模块的通道数应等于 `out_channels`。
+- [ELN](blocks/ELN/eln.py) 返回损失值，[RKG](blocks/RKG/rkg.py) 返回标签图。接口细节与更多示例见[模块提取规范](EXTRACT_SPEC.md)和[英文指南](README_EN.md)。
 
 ---
 

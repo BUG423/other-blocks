@@ -55,7 +55,7 @@ A curated open-source collection of neural-network building blocks for computer 
 | 🧪 **Two module sources** | Original experimental blocks (proposed by BUG423) + equivalence-extracted journal/conference blocks (IEEE TPAMI / CVPR / ECCV / ICCV / NeurIPS) |
 | 🌊 **Time-series adapters** | `adapters/bcl/` (and `bcl` branch) turn 1D modules into BCL time-series pipelines |
 | 📝 **Full docstrings** | Four-part Chinese docs per module: intro / structure / paper-writing notes / tasks |
-| ⚡ **Zero third-party deps** | Pure `torch` + `typing` + `math` — no einops / timm / mamba |
+| ⚡ **Dependencies** | The basic examples use PyTorch. DSM, OEM and the ResNet example also require `einops`. |
 
 ---
 
@@ -71,7 +71,7 @@ flowchart TB
         B["📄 Paper-extracted<br/>39 · TPAMI / CVPR / ECCV / ICCV / NeurIPS"]
     end
 
-    subgraph REPO["vision-blocks repository"]
+    subgraph REPO["other-blocks repository"]
         direction TB
         BLK["blocks/ABBREV/abbrev.py<br/>plug-and-play vision blocks"]
         BCL["adapters/bcl/<br/>BCL time-series adapters"]
@@ -119,7 +119,7 @@ flowchart LR
 
 ```mermaid
 mindmap
-  root((vision-blocks))
+  root((other-blocks))
     Attention and Modulation
       SRM
       NAM
@@ -448,9 +448,9 @@ mindmap
 ### Install
 
 ```bash
-git clone https://github.com/BUG423/vision-blocks.git
-cd vision-blocks
-pip install torch   # Python >= 3.9, PyTorch >= 2.0
+git clone https://github.com/BUG423/other-blocks.git
+cd other-blocks
+python -m pip install "torch>=2.0" einops   # Python >= 3.9
 ```
 
 ### 1. Original blocks: plug and play
@@ -467,6 +467,7 @@ print(srm(x).shape)                          # torch.Size([1, 64, 32, 32])
 ### 2. Paper-sourced blocks: same contract
 
 ```python
+import torch
 from blocks.MDTA.mdta import MDTA    # IEEE TPAMI 2022 · Restormer (transposed channel attention)
 from blocks.EAN.ean import EAN      # IEEE TPAMI 2023 · EANet (external attention)
 from blocks.BQA.bqa import BQA      # CVPR 2026 · BinaryAttention (1-bit quantized attention)
@@ -513,6 +514,7 @@ print(torch.equal(aug(x), x))       # True
 
 ```python
 # See resnet_insert_example.py — insert after conv3, before residual add
+import torch
 from resnet_insert_example import ResNet50
 
 model = ResNet50(num_classes=1000, attention_type='srm')   # or dfa / cim / gff / ...
@@ -542,9 +544,12 @@ print("EAN-BCL  output:", ean_ts(x_ts).shape)  # [1, 64, 128]
 
 ## 🔌 Unified Interface Contract
 
-All blocks follow the same contract (full spec: [EXTRACT_SPEC.md](EXTRACT_SPEC.md)):
+Standard 2D feature blocks follow the interface in [EXTRACT_SPEC.md](EXTRACT_SPEC.md). See the exceptions below for losses, postprocessing and other tasks.
 
 ```python
+import torch
+from torch import nn
+
 class ABBREV(nn.Module):
     def __init__(self, channels: int, **task_specific_kwargs):
         ...
@@ -562,7 +567,7 @@ class ABBREV(nn.Module):
 2. `forward` consumes 4D `[B,C,H,W]` by default; natively 1D/3D/token modules reshape inside the class.
 3. Default hyperparameters match the paper; extra kwargs only when necessary, with paper defaults.
 4. **Never change numerical logic**: renaming, dead-code removal, `nn` cleanup, parameterizing hardcodes, and shape asserts are allowed.
-5. Depend only on `torch` / `torch.nn` / `torch.nn.functional` / `typing` / `math`.
+5. Prefer PyTorch and the Python standard library. DSM and OEM also use `einops` for tensor rearrangement.
 
 **Interface exceptions** (paper-native semantics; noted in file headers)
 
@@ -652,10 +657,10 @@ Cite this repository:
 
 ```bibtex
 @misc{vision-blocks,
-  title        = {vision-blocks: Plug-and-Play PyTorch Blocks for Vision and Time-Series},
-  author       = {BUG423 and vision-blocks contributors},
+  title        = {other-blocks: Plug-and-Play PyTorch Blocks for Vision and Time-Series},
+  author       = {BUG423 and other-blocks contributors},
   note         = {Experimental module zoo; validate on your own task},
-  howpublished = {\url{https://github.com/BUG423/vision-blocks}},
+  howpublished = {\url{https://github.com/BUG423/other-blocks}},
   year         = {2026}
 }
 ```
